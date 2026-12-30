@@ -1,0 +1,30 @@
+name: instagram-agent
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: instagram-agent
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python agent.py
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MEDIA_BASE_URL: ${{ vars.MEDIA_BASE_URL }}
+      - name: Save queue status
+        run: |
+          git config user.name "agent"
+          git config user.email "agent@users.noreply.github.com"
+          git add queue.csv
+          git diff --cached --quiet || (git commit -m "update queue" && git pull --rebase && git push)
